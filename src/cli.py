@@ -3,6 +3,8 @@ from typing import Callable, Iterable, Optional
 
 from . import data, simulation
 
+MAX_TICKS = 60 * 60 * 2 # 2 hours
+
 def get_int(msg: Optional[str]) -> int:
     while True:
         try:
@@ -10,7 +12,7 @@ def get_int(msg: Optional[str]) -> int:
         except ValueError:
             print('Please enter an integer')
 
-def main() -> None:
+def get_algorithm() -> Callable[[data.AbstractOilData], Iterable[str]]:
     algs: list[Callable[[data.AbstractOilData], Iterable[str]]] = [
         simulation.hardcoded_alg,
         simulation.dynamic_alg,
@@ -32,16 +34,15 @@ def main() -> None:
         alg_index = get_int(f"Algorithm {alg_index} doesn't exist\n{alg_msg}")
 
     # Running simulation
-    alg = algs[alg_index]
-    sim = simulation.Simulator(alg)
-    i = 0
+    return algs[alg_index]
 
-    while sim.tick():
-        i += 1
-
-    # Aggregating simulation results
-    hours = i // (60 * 60)
-    mins = round(i / 60) - 60 * hours
+def output_stats(
+    ticks: int,
+    sim: simulation.Simulator,
+    timed_out: bool
+) -> None:
+    hours = ticks // (60 * 60)
+    mins = round(ticks / 60) - 60 * hours
     error = dist(
         (
             sim.data.target.heavy_oil,
@@ -66,4 +67,19 @@ def main() -> None:
     print(f'- Lubricant: {sim.data.lubricant}')
     print(f'- Solid fuel: {sim.data.solid_fuel}')
     print(f'\nOverall error: {error}')
-    print(f'Completed in {i} seconds (about {hours}h {mins}mins)')
+    print(f'Completed in {ticks} seconds (about {hours}h {mins}mins)')
+
+    if timed_out:
+        print("Simulation didn't finish: TIMED OUT")
+
+def main() -> None:
+    alg = get_algorithm()
+    sim = simulation.Simulator(alg)
+    i = 0
+    timed_out = False
+
+    while sim.tick() and not timed_out:
+        i += 1
+        timed_out = i > MAX_TICKS
+
+    output_stats(i, sim, timed_out)
