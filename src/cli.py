@@ -1,7 +1,7 @@
 from math import dist
 from typing import Callable, Iterable, Optional
 
-from . import backend, data, samples
+from . import data, simulation
 
 def get_int(msg: Optional[str]) -> int:
     while True:
@@ -12,11 +12,11 @@ def get_int(msg: Optional[str]) -> int:
 
 def main() -> None:
     algs: list[Callable[[data.AbstractOilData], Iterable[str]]] = [
-        samples.hardcoded_alg,
-        samples.dynamic_alg,
-        samples.dynamic_hardcoded_alg,
-        samples.computed_alg,
-        samples.dynamic_computed_alg
+        simulation.hardcoded_alg,
+        simulation.dynamic_alg,
+        simulation.dynamic_hardcoded_alg,
+        simulation.computed_alg,
+        simulation.dynamic_computed_alg
     ]
     alg_msg = \
         'Please select an algorithm:\n' \
@@ -33,7 +33,7 @@ def main() -> None:
 
     # Running simulation
     alg = algs[alg_index]
-    sim = backend.Simulator(alg)
+    sim = simulation.Simulator(alg)
     i = 0
 
     while sim.tick():
