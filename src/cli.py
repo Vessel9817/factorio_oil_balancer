@@ -31,7 +31,8 @@ def get_algorithm() -> Callable[[data.AbstractOilData], Iterable[str]]:
     alg_index = get_int(alg_msg)
 
     while alg_index < 0 or alg_index >= len(algs):
-        alg_index = get_int(f"Algorithm {alg_index} doesn't exist\n{alg_msg}")
+        print(f"Algorithm {alg_index} doesn't exist")
+        alg_index = get_int(alg_msg)
 
     # Running simulation
     return algs[alg_index]
