@@ -1,7 +1,15 @@
+# IDE configs
+.idea
+.vs
+.vscode
+
+# Build files
 *.pyc
 __pycache__
+.mypy_cache
+
+# Temporary files
 temp
 tmp
 *.old
 *.bak
-.mypy_cache
