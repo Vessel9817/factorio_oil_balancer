@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import Iterable, NamedTuple, Optional
+from typing import Any, Iterable, NamedTuple, Optional
 
 class OilDataRecord(NamedTuple):
     heavy_oil: int
@@ -38,6 +38,16 @@ class AbstractOilData:
     @abstractmethod
     def target(self) -> OilDataRecord:
         pass
+
+    def to_json_obj(self):
+        return {
+            'heavy_oil': self.heavy_oil,
+            'light_oil': self.light_oil,
+            'petroleum_gas': self.petroleum_gas,
+            'lubricant': self.lubricant,
+            'solid_fuel': self.solid_fuel,
+            'target': self.target._asdict()
+        }
 
 class OilData(AbstractOilData):
     def __init__(
@@ -185,3 +195,9 @@ class OilData(AbstractOilData):
                 ran.add(runner)
 
                 OilData.RUNNERS[runner](self)
+
+def serialize_oil_data(data: Any):
+    if isinstance(data, AbstractOilData):
+        return data.to_json_obj()
+
+    raise TypeError # Default behavior
