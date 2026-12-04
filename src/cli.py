@@ -182,7 +182,7 @@ def get_args() -> Optional[ProgramArgs]:
 
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
     max_ticks = get_max_ticks() if args.timeout is None else max(args.timeout, 0)
-    out_format = 'json' if args.json else None
+    out_format: OutputFormat = 'json' if args.json else None
 
     return ProgramArgs(algorithm=alg, max_ticks=max_ticks, format=out_format)
 
