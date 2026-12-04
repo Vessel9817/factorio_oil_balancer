@@ -80,6 +80,6 @@ def main() -> None:
 
     while sim.tick() and not timed_out:
         i += 1
-        timed_out = i > MAX_TICKS
+        timed_out = i >= MAX_TICKS
 
-    output_stats(i - 1, sim, timed_out)
+    output_stats(i, sim, timed_out)
