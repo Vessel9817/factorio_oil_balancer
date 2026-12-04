@@ -1,4 +1,7 @@
-from .cli import main
+from .cli import main, get_args
 
 if __name__ == '__main__':
-    main()
+    args = get_args()
+
+    if args is not None:
+        main(args)
