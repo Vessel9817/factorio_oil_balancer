@@ -1,9 +1,7 @@
-from math import dist
+from math import dist, inf
 from typing import Callable, Iterable, Optional
 
 from . import data, simulation
-
-MAX_TICKS = 60 * 60 * 2 # 2 hours
 
 def get_int(msg: Optional[str]) -> int:
     while True:
@@ -36,6 +34,16 @@ def get_algorithm() -> Callable[[data.AbstractOilData], Iterable[str]]:
 
     # Running simulation
     return algs[alg_index]
+
+def get_max_ticks() -> int | float:
+    prompt = 'Enter the maximum amount of seconds the algorithm should simulate, or 0 to disable the limit: '
+    max_ticks = get_int(prompt)
+
+    while max_ticks < 0:
+        print('Must be at least 1, or 0 to disable')
+        max_ticks = get_int(prompt)
+
+    return inf if max_ticks == 0 else max_ticks
 
 def output_stats(
     ticks: int,
@@ -75,12 +83,13 @@ def output_stats(
 
 def main() -> None:
     alg = get_algorithm()
+    max_ticks = get_max_ticks()
     sim = simulation.Simulator(alg)
     i = 0
     timed_out = False
 
     while sim.tick() and not timed_out:
         i += 1
-        timed_out = i >= MAX_TICKS
+        timed_out = i >= max_ticks
 
     output_stats(i, sim, timed_out)
