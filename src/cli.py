@@ -1,26 +1,44 @@
 from argparse import ArgumentParser
 import json
 from math import dist, inf
-from typing import Callable, Iterable, NamedTuple, Optional
+import sys
+from typing import Callable, Iterable, Literal, NamedTuple, Optional
 
 from . import data, simulation
+
+OutputFormat = Optional[Literal['json']]
 
 class Algorithm(NamedTuple):
     name: str
     function: Callable[[data.AbstractOilData], Iterable[str]]
 
 ALGORITHMS = [
-    Algorithm(name='Hardcoded', function=simulation.hardcoded_alg),
-    Algorithm(name='Dynamic', function=simulation.dynamic_alg),
-    Algorithm(name='Hardcoded+Dynamic', function=simulation.dynamic_hardcoded_alg),
-    Algorithm(name='Computed', function=simulation.computed_alg),
-    Algorithm(name='Computed+Dynamic', function=simulation.dynamic_computed_alg)
+    Algorithm(
+        name='Hardcoded',
+        function=simulation.hardcoded_alg
+    ),
+    Algorithm(
+        name='Dynamic',
+        function=simulation.dynamic_alg
+    ),
+    Algorithm(
+        name='Hardcoded+Dynamic',
+        function=simulation.dynamic_hardcoded_alg
+    ),
+    Algorithm(
+        name='Computed',
+        function=simulation.computed_alg
+    ),
+    Algorithm(
+        name='Computed+Dynamic',
+        function=simulation.dynamic_computed_alg
+    )
 ]
 
 class ProgramArgs(NamedTuple):
     algorithm: Callable[[data.AbstractOilData], Iterable[str]]
     max_ticks: int | float
-    json: bool
+    format: OutputFormat
 
 class Stats(NamedTuple):
     ticks: int
@@ -90,7 +108,7 @@ def aggregate_stats(
         )
     )
 
-def output_stats(stats: Stats) -> None:
+def _print_text_stats(stats: Stats) -> None:
     print('Results:')
     print(f'- Heavy oil: {stats.data.heavy_oil}')
     print(f'- Light oil: {stats.data.light_oil}')
@@ -103,33 +121,35 @@ def output_stats(stats: Stats) -> None:
     if stats.timed_out:
         print("Simulation didn't finish: TIMED OUT")
 
-def create_arg_parser() -> ArgumentParser:
+def _print_json_stats(stats: Stats) -> None:
+    print(json.dumps(stats._asdict(), default=data.serialize_oil_data))
+
+def _create_arg_parser() -> ArgumentParser:
     parser = ArgumentParser(add_help=False)
 
     parser.add_argument(
         "--help",
         action='store_true',
-        help='Show this help message and exit'
+        help='Show this help message and exit.'
     )
     parser.add_argument(
         "-i",
         "--interactive",
         action='store_true',
-        help='Prompt for missing values'
+        help='Prompt for missing values. Assumed if no arguments passed.'
     )
     parser.add_argument(
         "-a",
         "--algorithm",
         type=int,
         choices=range(len(ALGORITHMS)),
-        help='Algorithm index'
+        help='Algorithm index. Required unless -i set.'
     )
     parser.add_argument(
         "-t",
         "--timeout",
         type=int,
-        default=60*60*2, # 2 hours
-        help='Maximum allowed simulated runtime, or 0 to disable the limit'
+        help='Maximum allowed simulated runtime. 0 to disable the limit.'
     )
     parser.add_argument(
         "-j",
@@ -141,25 +161,35 @@ def create_arg_parser() -> ArgumentParser:
     return parser
 
 def get_args() -> Optional[ProgramArgs]:
-    parser = create_arg_parser()
+    parser = _create_arg_parser()
     args = parser.parse_args()
 
+    # Displays help and exits
     if args.help:
         parser.print_help()
 
         return None
 
-    args.timeout = max(args.timeout, 0)
+    # Enables interactivity when no args specified (Not designed for REPLs)
+    if len(sys.argv) <= 1:
+        args.interactive = True
 
-    # TODO Enable interactivity when no args specified
-
-    if not args.interactive:
-        pass # TODO Do some more validation
+    # Performs non-interactive validation
+    if not args.interactive and None in {args.algorithm, args.timeout}:
+        parser.print_usage()
 
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
-    max_ticks = get_max_ticks() if args.timeout is None else args.timeout
+    max_ticks = get_max_ticks() if args.timeout is None else max(args.timeout, 0)
+    out_format = 'json' if args.json else None
 
-    return ProgramArgs(algorithm=alg, max_ticks=max_ticks, json=args.json)
+    return ProgramArgs(algorithm=alg, max_ticks=max_ticks, format=out_format)
+
+def print_stats(stats: Stats, format: OutputFormat) -> None:
+    match (format):
+        case 'json':
+            _print_json_stats(stats)
+        case _:
+            _print_text_stats(stats)
 
 def main(args: ProgramArgs) -> None:
     sim = simulation.Simulator(args.algorithm)
@@ -172,7 +202,4 @@ def main(args: ProgramArgs) -> None:
 
     stats = aggregate_stats(i, sim, timed_out)
 
-    if args.json:
-        print(json.dumps(stats._asdict(), default=data.serialize_oil_data))
-    else:
-        output_stats(stats)
+    print_stats(stats, args.format)
