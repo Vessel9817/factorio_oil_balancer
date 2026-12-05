@@ -1,4 +1,5 @@
 from argparse import ArgumentParser
+import csv
 import json
 from math import dist, inf
 import sys
@@ -36,6 +37,7 @@ ALGORITHMS = [
 ]
 
 class ProgramArgs(NamedTuple):
+    initial_states: Iterable[data.AbstractOilData]
     algorithm: Callable[[data.AbstractOilData], Iterable[str]]
     max_ticks: int | float
     format: OutputFormat
@@ -108,21 +110,23 @@ def aggregate_stats(
         )
     )
 
-def _print_text_stats(stats: Stats) -> None:
+def _print_text_stats(stats: list[Stats]) -> None:
     print('Results:')
-    print(f'- Heavy oil: {stats.data.heavy_oil}')
-    print(f'- Light oil: {stats.data.light_oil}')
-    print(f'- Petroleum gas: {stats.data.petroleum_gas}')
-    print(f'- Lubricant: {stats.data.lubricant}')
-    print(f'- Solid fuel: {stats.data.solid_fuel}')
-    print(f'\nOverall error: {stats.error}')
-    print(f'Completed in {stats.ticks} seconds (about {stats.hours}h {stats.mins}mins)')
 
-    if stats.timed_out:
-        print("Simulation didn't finish: TIMED OUT")
+    for s in stats:
+        print(f'\n- Heavy oil: {s.data.heavy_oil}')
+        print(f'- Light oil: {s.data.light_oil}')
+        print(f'- Petroleum gas: {s.data.petroleum_gas}')
+        print(f'- Lubricant: {s.data.lubricant}')
+        print(f'- Solid fuel: {s.data.solid_fuel}')
+        print(f'\nOverall error: {s.error}')
+        print(f'Completed in {s.ticks} seconds (about {s.hours}h {s.mins}mins)')
 
-def _print_json_stats(stats: Stats) -> None:
-    print(json.dumps(stats._asdict(), default=data.serialize_oil_data))
+        if s.timed_out:
+            print("Simulation didn't finish: TIMED OUT")
+
+def _print_json_stats(stats: list[Stats]) -> None:
+    print(json.dumps([s._asdict() for s in stats], default=data.serialize_oil_data))
 
 def _create_arg_parser() -> ArgumentParser:
     parser = ArgumentParser(add_help=False)
@@ -157,8 +161,42 @@ def _create_arg_parser() -> ArgumentParser:
         action='store_true',
         help='Format output as JSON'
     )
+    parser.add_argument(
+        "-f",
+        "--file",
+        type=str,
+        help='The path to a CSV file containing starting values.'
+    )
 
     return parser
+
+def parse_csv(*args, **kwargs) -> list[data.OilData]:
+    with open(*args, **kwargs) as file:
+        reader = csv.DictReader(file)
+        states: list[data.OilData] = []
+
+        for row in reader:
+            # TODO Validate inputs first
+            states.append(
+                data.OilData(
+                    data.OilDataRecord(
+                        heavy_oil = int(row['target_heavy_oil']),
+                        light_oil = int(row['target_light_oil']),
+                        petroleum_gas = int(row['target_petroleum_gas']),
+                        lubricant = int(row['target_lubricant']),
+                        solid_fuel = int(row['target_solid_fuel'])
+                    ),
+                    current=data.OilDataRecord(
+                        heavy_oil = int(row['heavy_oil']),
+                        light_oil = int(row['light_oil']),
+                        petroleum_gas = int(row['petroleum_gas']),
+                        lubricant = int(row['lubricant']),
+                        solid_fuel = int(row['solid_fuel'])
+                    )
+                )
+            )
+
+        return states
 
 def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
@@ -180,13 +218,48 @@ def get_args() -> Optional[ProgramArgs]:
 
         return None
 
+    # Reading initial states from file
+    if args.file:
+        initial_states = parse_csv(args.file, encoding='utf-8')
+    else:
+        initial_states = [
+            data.OilData(
+                data.OilDataRecord(
+                    heavy_oil = 12500,
+                    light_oil = 12500,
+                    petroleum_gas = 12500,
+                    lubricant = 12500,
+                    solid_fuel = 1200
+                ),
+                current=data.OilDataRecord(
+                    heavy_oil = 0,
+                    light_oil = 0,
+                    petroleum_gas = 0,
+                    lubricant = 0,
+                    solid_fuel = 0
+                )
+            )
+        ]
+
+    # Toggling runtime cap
+    if args.timeout is None:
+        max_ticks = get_max_ticks()
+    elif args.timeout < 1:
+        max_ticks = inf
+    else:
+        max_ticks = args.timeout
+
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
-    max_ticks = get_max_ticks() if args.timeout is None else max(args.timeout, 0)
     out_format: OutputFormat = 'json' if args.json else None
 
-    return ProgramArgs(algorithm=alg, max_ticks=max_ticks, format=out_format)
+    return ProgramArgs(
+        algorithm=alg,
+        max_ticks=max_ticks,
+        format=out_format,
+        initial_states=initial_states
+    )
 
-def print_stats(stats: Stats, format: OutputFormat) -> None:
+def print_stats(stats: list[Stats], format: OutputFormat) -> None:
     match (format):
         case 'json':
             _print_json_stats(stats)
@@ -194,14 +267,17 @@ def print_stats(stats: Stats, format: OutputFormat) -> None:
             _print_text_stats(stats)
 
 def main(args: ProgramArgs) -> None:
-    sim = simulation.Simulator(args.algorithm)
-    i = 0
-    timed_out = False
+    stats: list[Stats] = []
 
-    while sim.tick() and not timed_out:
-        i += 1
-        timed_out = i >= args.max_ticks
+    for state in args.initial_states:
+        sim = simulation.Simulator(args.algorithm, data=state)
+        i = 0
+        timed_out = False
 
-    stats = aggregate_stats(i, sim, timed_out)
+        while sim.tick() and not timed_out:
+            i += 1
+            timed_out = i >= args.max_ticks
+
+        stats.append(aggregate_stats(i, sim, timed_out))
 
     print_stats(stats, args.format)
