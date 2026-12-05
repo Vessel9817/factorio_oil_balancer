@@ -1,5 +1,6 @@
 from abc import abstractmethod
-from typing import Any, Iterable, NamedTuple, Optional
+import json
+from typing import Any, Iterable, NamedTuple, Optional, overload
 
 class OilDataRecord(NamedTuple):
     heavy_oil: int
@@ -49,10 +50,26 @@ class AbstractOilData:
             'target': self.target._asdict()
         }
 
+    def __str__(self) -> str:
+        return json.dumps(self.to_json_obj())
+
 class OilData(AbstractOilData):
+    @overload
     def __init__(
         self,
         target: OilDataRecord,
+        current: Optional[OilDataRecord]
+    ) -> None:
+        ...
+    @overload
+    def __init__(
+        self,
+        target: AbstractOilData
+    ) -> None:
+        ...
+    def __init__(
+        self,
+        target: OilDataRecord | AbstractOilData,
         current: Optional[OilDataRecord] = None
     ) -> None:
         self._basic_oil_processing_tick = 0
@@ -60,12 +77,21 @@ class OilData(AbstractOilData):
         self._coal_liquefaction_tick = 0
         self._heavy_oil_cracking_tick = 0
         self._light_oil_cracking_tick = 0
-        self._target = target
-        self._heavy_oil = 0 if current is None else current.heavy_oil
-        self._light_oil = 0 if current is None else current.light_oil
-        self._petroleum_gas = 0 if current is None else current.petroleum_gas
-        self._solid_fuel = 0 if current is None else current.solid_fuel
-        self._lubricant = 0 if current is None else current.lubricant
+
+        if isinstance(target, AbstractOilData):
+            self._target = target.target
+            self._heavy_oil = target.heavy_oil
+            self._light_oil = target.light_oil
+            self._petroleum_gas = target.petroleum_gas
+            self._solid_fuel = target.solid_fuel
+            self._lubricant = target.lubricant
+        else:
+            self._target = target
+            self._heavy_oil = 0 if current is None else current.heavy_oil
+            self._light_oil = 0 if current is None else current.light_oil
+            self._petroleum_gas = 0 if current is None else current.petroleum_gas
+            self._solid_fuel = 0 if current is None else current.solid_fuel
+            self._lubricant = 0 if current is None else current.lubricant
 
     @property
     def heavy_oil(self) -> int:

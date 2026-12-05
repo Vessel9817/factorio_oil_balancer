@@ -14,21 +14,10 @@ class Simulator:
     def __init__(
         self,
         alg: Callable[[AbstractOilData], Iterable[str]],
-        data: Optional[OilData] = None
+        data: AbstractOilData
     ) -> None:
         self._alg = alg
-
-        if data is None:
-            target = OilDataRecord(
-                heavy_oil = 12500,
-                light_oil = 12500,
-                petroleum_gas = 12500,
-                lubricant = 12500,
-                solid_fuel = 1200
-            )
-            self.data = OilData(target)
-        else:
-            self.data = data
+        self.data = OilData(target=data)
 
     def tick(self) -> bool:
         # Simulates 1 second of runtime
