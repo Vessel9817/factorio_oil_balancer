@@ -238,6 +238,8 @@ def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
             return states
     except (data.OilDataOutOfRange, OSError) as err:
         print(err)
+    except StopIteration:
+        print('CSV file must contain rows')
 
 def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
