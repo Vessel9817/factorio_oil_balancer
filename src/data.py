@@ -251,8 +251,9 @@ class OilData(AbstractOilData):
 
                 OilData.RUNNERS[runner](self)
 
-def serialize_oil_data(data: Any):
-    if isinstance(data, AbstractOilData):
-        return data.to_json_obj()
+    @staticmethod
+    def serialize(data: Any):
+        if isinstance(data, AbstractOilData):
+            return data.to_json_obj()
 
-    raise TypeError # Default behavior
+        raise TypeError # Default behavior

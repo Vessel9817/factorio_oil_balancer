@@ -138,7 +138,10 @@ def _print_text_stats(stats: list[Stats]) -> None:
             print("Simulation didn't finish: TIMED OUT")
 
 def _print_json_stats(stats: list[Stats]) -> None:
-    print(json.dumps([s._asdict() for s in stats], default=data.serialize_oil_data))
+    print(json.dumps(
+        [s._asdict() for s in stats],
+        default=data.OilData.serialize
+    ))
 
 def _create_arg_parser() -> ArgumentParser:
     parser = ArgumentParser(add_help=False)
