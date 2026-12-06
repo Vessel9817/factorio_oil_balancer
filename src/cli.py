@@ -169,7 +169,8 @@ def _create_arg_parser() -> ArgumentParser:
         '-t',
         '--timeout',
         type=int,
-        help='Maximum allowed simulated runtime. 0 to disable the limit.'
+        default=0,
+        help='Maximum allowed simulated runtime. 0 to disable the limit. Defaults to 0.'
     )
     parser.add_argument(
         '-j',
@@ -256,7 +257,7 @@ def get_args() -> Optional[ProgramArgs]:
         args.interactive = True
 
     # Performs non-interactive validation
-    if not args.interactive and None in {args.algorithm, args.timeout}:
+    if not args.interactive and args.algorithm is None:
         parser.print_usage()
 
         return None
