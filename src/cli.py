@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-from argparse import ArgumentParser
+from argparse import ArgumentParser, Namespace
 import csv
 import json
 from math import dist, inf
@@ -242,43 +242,11 @@ def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
     except StopIteration:
         print('CSV file must contain rows')
 
-def get_args() -> Optional[ProgramArgs]:
-    parser = _create_arg_parser()
-    args = parser.parse_args()
-
-    # Displays help and exits
-    if args.help:
-        parser.print_help()
-
-        return None
-
-    # Enables interactivity when no args specified (Not designed for REPLs)
-    if len(sys.argv) <= 1:
-        args.interactive = True
-
-    # Performs non-interactive validation
-    if not args.interactive and args.algorithm is None:
-        parser.print_usage()
-
-        return None
-
-    # Toggling runtime cap
-    if args.timeout is None:
-        max_ticks = get_max_ticks()
-    elif args.timeout < 0:
-        parser.print_usage()
-
-        return None
-    elif args.timeout == 0:
-        max_ticks = inf
-    else:
-        max_ticks = args.timeout
-
-    # Reading initial states from file
+def get_initial_states(args: Namespace) -> Optional[list[data.OilData]]:
     if args.file:
-        initial_states = parse_csv(args.file, encoding='utf-8')
+        states = parse_csv(args.file, encoding='utf-8')
     else:
-        initial_states = [
+        states = [
             data.OilData(
                 data.OilDataRecord(
                     heavy_oil = 12500,
@@ -297,9 +265,61 @@ def get_args() -> Optional[ProgramArgs]:
             )
         ]
 
+    return states
+
+def validate_non_interactive_args(args: Namespace) -> bool:
+    if not args.interactive:
+        missing_args = []
+        required_args = ['algorithm']
+
+        for arg in required_args:
+            if getattr(args, arg) is None:
+                missing_args.append(arg)
+
+        if missing_args:
+            print(f'Required arguments: {', '.join(missing_args)}')
+
+            return False
+
+    return True
+
+def get_args() -> Optional[ProgramArgs]:
+    parser = _create_arg_parser()
+    args = parser.parse_args()
+
+    # Displays help and exits
+    if args.help:
+        parser.print_help()
+
+        return None
+
+    # Enables interactivity when no args specified (Not designed for REPLs)
+    if len(sys.argv) <= 1:
+        args.interactive = True
+
+    # Performs non-interactive validation
+    if not validate_non_interactive_args(args):
+        return None
+
+    # Toggling runtime cap
+    if args.timeout is None:
+        max_ticks = get_max_ticks()
+    elif args.timeout < 0:
+        print('Timeout must be at least 1, or 0 to disable.')
+
+        return None
+    elif args.timeout == 0:
+        max_ticks = inf
+    else:
+        max_ticks = args.timeout
+
+    # Reading initial states from file
+    initial_states = get_initial_states(args)
+
     if initial_states is None:
         return None
 
+    # 
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
     out_format: OutputFormat = 'json' if args.json else None
 
