@@ -140,7 +140,8 @@ def _print_text_stats(stats: list[Stats]) -> None:
 def _print_json_stats(stats: list[Stats]) -> None:
     print(json.dumps(
         [s._asdict() for s in stats],
-        default=data.OilData.serialize
+        default=data.OilData.serialize,
+        separators=(',', ':')
     ))
 
 def _create_arg_parser() -> ArgumentParser:
