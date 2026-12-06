@@ -2,6 +2,9 @@ from abc import abstractmethod
 import json
 from typing import Any, Iterable, NamedTuple, Optional, overload
 
+class OilDataOutOfRange(Exception):
+    pass
+
 class OilDataRecord(NamedTuple):
     heavy_oil: int
     light_oil: int
@@ -78,6 +81,7 @@ class OilData(AbstractOilData):
         self._heavy_oil_cracking_tick = 0
         self._light_oil_cracking_tick = 0
 
+        # Wrapping input types
         if isinstance(target, AbstractOilData):
             self._target = target.target
             self._heavy_oil = target.heavy_oil
@@ -87,12 +91,23 @@ class OilData(AbstractOilData):
             self._lubricant = target.lubricant
         else:
             self._target = target
-            self._heavy_oil = 0 if current is None else current.heavy_oil
-            self._light_oil = 0 if current is None else current.light_oil
-            self._petroleum_gas = 0 if current is None else current.petroleum_gas
-            self._solid_fuel = 0 if current is None else current.solid_fuel
-            self._lubricant = 0 if current is None else current.lubricant
 
+            if current is None:
+                self._heavy_oil = 0
+                self._light_oil = 0
+                self._petroleum_gas = 0
+                self._solid_fuel = 0
+                self._lubricant = 0
+            else:
+                self._heavy_oil = current.heavy_oil
+                self._light_oil = current.light_oil
+                self._petroleum_gas = current.petroleum_gas
+                self._solid_fuel = current.solid_fuel
+                self._lubricant = current.lubricant
+
+        # TODO Validate data is nonnegative
+        if False:
+            raise OilDataOutOfRange
     @property
     def heavy_oil(self) -> int:
         return self._heavy_oil

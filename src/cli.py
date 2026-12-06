@@ -8,6 +8,28 @@ from typing import Callable, Iterable, Literal, NamedTuple, Optional
 from . import data, simulation
 
 OutputFormat = Optional[Literal['json']]
+CURRENT_HEAVY_OIL_HEADER = 'heavy_oil'
+CURRENT_LIGHT_OIL_HEADER = 'light_oil'
+CURRENT_PETROLEUM_GAS_HEADER = 'petroleum_gas'
+CURRENT_LUBRICANT_HEADER = 'lubricant'
+CURRENT_SOLID_FUEL_HEADER = 'solid_fuel'
+TARGET_HEAVY_OIL_HEADER = 'target_heavy_oil'
+TARGET_LIGHT_OIL_HEADER = 'target_light_oil'
+TARGET_PETROLEUM_GAS_HEADER = 'target_petroleum_gas'
+TARGET_LUBRICANT_HEADER = 'target_lubricant'
+TARGET_SOLID_FUEL_HEADER = 'target_solid_fuel'
+_HEADERS = [
+    CURRENT_HEAVY_OIL_HEADER,
+    CURRENT_LIGHT_OIL_HEADER,
+    CURRENT_PETROLEUM_GAS_HEADER,
+    CURRENT_LUBRICANT_HEADER,
+    CURRENT_SOLID_FUEL_HEADER,
+    TARGET_HEAVY_OIL_HEADER,
+    TARGET_LIGHT_OIL_HEADER,
+    TARGET_PETROLEUM_GAS_HEADER,
+    TARGET_LUBRICANT_HEADER,
+    TARGET_SOLID_FUEL_HEADER
+]
 
 class Algorithm(NamedTuple):
     name: str
@@ -170,33 +192,45 @@ def _create_arg_parser() -> ArgumentParser:
 
     return parser
 
-def parse_csv(*args, **kwargs) -> list[data.OilData]:
+def _parse_csv_row(row: dict[str, str]) -> data.OilData:
+    return data.OilData(
+        data.OilDataRecord(
+            heavy_oil = int(row[TARGET_HEAVY_OIL_HEADER]),
+            light_oil = int(row[TARGET_LIGHT_OIL_HEADER]),
+            petroleum_gas = int(row[TARGET_PETROLEUM_GAS_HEADER]),
+            lubricant = int(row[TARGET_LUBRICANT_HEADER]),
+            solid_fuel = int(row[TARGET_SOLID_FUEL_HEADER])
+        ),
+        current=data.OilDataRecord(
+            heavy_oil = int(row[CURRENT_HEAVY_OIL_HEADER]),
+            light_oil = int(row[CURRENT_LIGHT_OIL_HEADER]),
+            petroleum_gas = int(row[CURRENT_PETROLEUM_GAS_HEADER]),
+            lubricant = int(row[CURRENT_LUBRICANT_HEADER]),
+            solid_fuel = int(row[CURRENT_SOLID_FUEL_HEADER])
+        )
+    )
+
+def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
     with open(*args, **kwargs) as file:
         reader = csv.DictReader(file)
         states: list[data.OilData] = []
+        row = next(reader)
 
-        for row in reader:
-            # TODO Validate inputs first
-            states.append(
-                data.OilData(
-                    data.OilDataRecord(
-                        heavy_oil = int(row['target_heavy_oil']),
-                        light_oil = int(row['target_light_oil']),
-                        petroleum_gas = int(row['target_petroleum_gas']),
-                        lubricant = int(row['target_lubricant']),
-                        solid_fuel = int(row['target_solid_fuel'])
-                    ),
-                    current=data.OilDataRecord(
-                        heavy_oil = int(row['heavy_oil']),
-                        light_oil = int(row['light_oil']),
-                        petroleum_gas = int(row['petroleum_gas']),
-                        lubricant = int(row['lubricant']),
-                        solid_fuel = int(row['solid_fuel'])
-                    )
-                )
-            )
+        # Validating column headers
+        for header in _HEADERS:
+            print(f'Expected column: ${header}')
 
-        return states
+            return None
+
+        try:
+            states.append(_parse_csv_row(row))
+
+            for row in reader:
+                states.append(_parse_csv_row(row))
+
+            return states
+        except data.OilDataOutOfRange:
+            return None # Error message already output
 
 def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
@@ -217,6 +251,14 @@ def get_args() -> Optional[ProgramArgs]:
         parser.print_usage()
 
         return None
+
+    # Toggling runtime cap
+    if args.timeout is None:
+        max_ticks = get_max_ticks()
+    elif args.timeout < 1:
+        max_ticks = inf
+    else:
+        max_ticks = args.timeout
 
     # Reading initial states from file
     if args.file:
@@ -241,13 +283,8 @@ def get_args() -> Optional[ProgramArgs]:
             )
         ]
 
-    # Toggling runtime cap
-    if args.timeout is None:
-        max_ticks = get_max_ticks()
-    elif args.timeout < 1:
-        max_ticks = inf
-    else:
-        max_ticks = args.timeout
+    if initial_states is None:
+        return None
 
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
     out_format: OutputFormat = 'json' if args.json else None
