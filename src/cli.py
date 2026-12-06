@@ -205,39 +205,39 @@ def _parse_csv_row(row: dict[str, str]) -> data.OilData:
     )
 
 def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
-    with open(*args, **kwargs) as file:
-        reader = csv.DictReader(file)
-        states: list[data.OilData] = []
-        row = next(reader)
-        headers = [
-            CURRENT_HEAVY_OIL_HEADER,
-            CURRENT_LIGHT_OIL_HEADER,
-            CURRENT_PETROLEUM_GAS_HEADER,
-            CURRENT_LUBRICANT_HEADER,
-            CURRENT_SOLID_FUEL_HEADER,
-            TARGET_HEAVY_OIL_HEADER,
-            TARGET_LIGHT_OIL_HEADER,
-            TARGET_PETROLEUM_GAS_HEADER,
-            TARGET_LUBRICANT_HEADER,
-            TARGET_SOLID_FUEL_HEADER
-        ]
-
-        # Validating column headers
-        for header in headers:
-            if header not in row:
-                print(f'Expected column: ${header}')
-
-                return None
-
-        try:
+    try:
+        with open(*args, **kwargs) as file:
+            reader = csv.DictReader(file)
+            states: list[data.OilData] = []
+            row = next(reader)
+            headers = [
+                CURRENT_HEAVY_OIL_HEADER,
+                CURRENT_LIGHT_OIL_HEADER,
+                CURRENT_PETROLEUM_GAS_HEADER,
+                CURRENT_LUBRICANT_HEADER,
+                CURRENT_SOLID_FUEL_HEADER,
+                TARGET_HEAVY_OIL_HEADER,
+                TARGET_LIGHT_OIL_HEADER,
+                TARGET_PETROLEUM_GAS_HEADER,
+                TARGET_LUBRICANT_HEADER,
+                TARGET_SOLID_FUEL_HEADER
+            ]
+    
+            # Validating column headers
+            for header in headers:
+                if header not in row:
+                    print(f'Expected column: ${header}')
+    
+                    return None
+    
             states.append(_parse_csv_row(row))
 
             for row in reader:
                 states.append(_parse_csv_row(row))
 
             return states
-        except data.OilDataOutOfRange as err:
-            print(err)
+    except (data.OilDataOutOfRange, OSError) as err:
+        print(err)
 
 def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
