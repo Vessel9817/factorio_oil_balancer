@@ -264,7 +264,11 @@ def get_args() -> Optional[ProgramArgs]:
     # Toggling runtime cap
     if args.timeout is None:
         max_ticks = get_max_ticks()
-    elif args.timeout < 1:
+    elif args.timeout < 0:
+        parser.print_usage()
+
+        return None
+    elif args.timeout == 0:
         max_ticks = inf
     else:
         max_ticks = args.timeout
