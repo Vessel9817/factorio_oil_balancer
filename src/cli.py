@@ -235,8 +235,8 @@ def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
                 states.append(_parse_csv_row(row))
 
             return states
-        except data.OilDataOutOfRange:
-            return None # Error message already output
+        except data.OilDataOutOfRange as err:
+            print(err)
 
 def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
