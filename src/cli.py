@@ -148,38 +148,38 @@ def _create_arg_parser() -> ArgumentParser:
     parser = ArgumentParser(add_help=False)
 
     parser.add_argument(
-        "--help",
+        '--help',
         action='store_true',
         help='Show this help message and exit.'
     )
     parser.add_argument(
-        "-i",
-        "--interactive",
+        '-i',
+        '--interactive',
         action='store_true',
         help='Prompt for missing values. Assumed if no arguments passed.'
     )
     parser.add_argument(
-        "-a",
-        "--algorithm",
+        '-a',
+        '--algorithm',
         type=int,
         choices=range(len(ALGORITHMS)),
         help='Algorithm index. Required unless -i set.'
     )
     parser.add_argument(
-        "-t",
-        "--timeout",
+        '-t',
+        '--timeout',
         type=int,
         help='Maximum allowed simulated runtime. 0 to disable the limit.'
     )
     parser.add_argument(
-        "-j",
-        "--json",
+        '-j',
+        '--json',
         action='store_true',
         help='Format output as JSON'
     )
     parser.add_argument(
-        "-f",
-        "--file",
+        '-f',
+        '--file',
         type=str,
         help='The path to a CSV file containing starting values.'
     )
