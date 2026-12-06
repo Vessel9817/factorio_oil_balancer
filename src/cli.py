@@ -223,9 +223,10 @@ def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
 
         # Validating column headers
         for header in headers:
-            print(f'Expected column: ${header}')
+            if header not in row:
+                print(f'Expected column: ${header}')
 
-            return None
+                return None
 
         try:
             states.append(_parse_csv_row(row))
