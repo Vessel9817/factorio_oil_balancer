@@ -105,9 +105,21 @@ class OilData(AbstractOilData):
                 self._solid_fuel = current.solid_fuel
                 self._lubricant = current.lubricant
 
-        # TODO Validate data is nonnegative
-        if False:
-            raise OilDataOutOfRange
+        # Validating data
+        resources = {
+            'heavy_oil': 'heavy oil',
+            'light_oil': 'light oil',
+            'petroleum_gas': 'petroleum gas',
+            'solid_fuel': 'solid fuel',
+            'lubricant': 'lubricant'
+        }
+
+        for prop, name in resources.items():
+            if getattr(self, prop) < 0:
+                raise OilDataOutOfRange(f'Initial value of resource {name} cannot be negative')
+            elif getattr(self.target, prop) < 0:
+                raise OilDataOutOfRange(f'Target value of resource {name} cannot be negative')
+
     @property
     def heavy_oil(self) -> int:
         return self._heavy_oil
