@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+
 from abc import abstractmethod
 import json
 from typing import Any, Iterable, NamedTuple, Optional, overload

@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+
 from math import inf
 import numpy as np
 from typing import Callable, Iterable, Optional
