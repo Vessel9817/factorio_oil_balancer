@@ -242,6 +242,8 @@ def parse_csv(*args, **kwargs) -> Optional[list[data.OilData]]:
     except StopIteration:
         print('CSV file must contain rows')
 
+    return None
+
 def get_initial_states(args: Namespace) -> Optional[list[data.OilData]]:
     if args.file:
         states = parse_csv(args.file, encoding='utf-8')
