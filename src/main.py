@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+    
 from .cli import main, get_args
 
 if __name__ == '__main__':

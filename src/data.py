@@ -1,5 +1,11 @@
+#!/usr/bin/python3
+
 from abc import abstractmethod
-from typing import Any, Iterable, NamedTuple, Optional
+import json
+from typing import Any, Iterable, NamedTuple, Optional, overload
+
+class OilDataOutOfRange(Exception):
+    pass
 
 class OilDataRecord(NamedTuple):
     heavy_oil: int
@@ -49,10 +55,26 @@ class AbstractOilData:
             'target': self.target._asdict()
         }
 
+    def __str__(self) -> str:
+        return json.dumps(self.to_json_obj())
+
 class OilData(AbstractOilData):
+    @overload
     def __init__(
         self,
         target: OilDataRecord,
+        current: Optional[OilDataRecord]
+    ) -> None:
+        ...
+    @overload
+    def __init__(
+        self,
+        target: AbstractOilData
+    ) -> None:
+        ...
+    def __init__(
+        self,
+        target: OilDataRecord | AbstractOilData,
         current: Optional[OilDataRecord] = None
     ) -> None:
         self._basic_oil_processing_tick = 0
@@ -60,12 +82,45 @@ class OilData(AbstractOilData):
         self._coal_liquefaction_tick = 0
         self._heavy_oil_cracking_tick = 0
         self._light_oil_cracking_tick = 0
-        self._target = target
-        self._heavy_oil = 0 if current is None else current.heavy_oil
-        self._light_oil = 0 if current is None else current.light_oil
-        self._petroleum_gas = 0 if current is None else current.petroleum_gas
-        self._solid_fuel = 0 if current is None else current.solid_fuel
-        self._lubricant = 0 if current is None else current.lubricant
+
+        # Wrapping input types
+        if isinstance(target, AbstractOilData):
+            self._target = target.target
+            self._heavy_oil = target.heavy_oil
+            self._light_oil = target.light_oil
+            self._petroleum_gas = target.petroleum_gas
+            self._solid_fuel = target.solid_fuel
+            self._lubricant = target.lubricant
+        else:
+            self._target = target
+
+            if current is None:
+                self._heavy_oil = 0
+                self._light_oil = 0
+                self._petroleum_gas = 0
+                self._solid_fuel = 0
+                self._lubricant = 0
+            else:
+                self._heavy_oil = current.heavy_oil
+                self._light_oil = current.light_oil
+                self._petroleum_gas = current.petroleum_gas
+                self._solid_fuel = current.solid_fuel
+                self._lubricant = current.lubricant
+
+        # Validating data
+        resources = {
+            'heavy_oil': 'heavy oil',
+            'light_oil': 'light oil',
+            'petroleum_gas': 'petroleum gas',
+            'solid_fuel': 'solid fuel',
+            'lubricant': 'lubricant'
+        }
+
+        for prop, name in resources.items():
+            if getattr(self, prop) < 0:
+                raise OilDataOutOfRange(f'Initial value of resource {name} cannot be negative')
+            elif getattr(self.target, prop) < 0:
+                raise OilDataOutOfRange(f'Target value of resource {name} cannot be negative')
 
     @property
     def heavy_oil(self) -> int:
@@ -196,8 +251,9 @@ class OilData(AbstractOilData):
 
                 OilData.RUNNERS[runner](self)
 
-def serialize_oil_data(data: Any):
-    if isinstance(data, AbstractOilData):
-        return data.to_json_obj()
+    @staticmethod
+    def serialize(data: Any):
+        if isinstance(data, AbstractOilData):
+            return data.to_json_obj()
 
-    raise TypeError # Default behavior
+        raise TypeError # Default behavior

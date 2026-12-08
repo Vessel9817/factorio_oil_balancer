@@ -1,8 +1,10 @@
+#!/usr/bin/python3
+
 from math import inf
 import numpy as np
-from typing import Callable, Iterable, Optional
+from typing import Callable, Iterable
 
-from .data import AbstractOilData, OilData, OilDataRecord
+from .data import AbstractOilData, OilData
 
 __TARGET_MAT = np.matrix([
     [  26, -36,  81],
@@ -14,21 +16,10 @@ class Simulator:
     def __init__(
         self,
         alg: Callable[[AbstractOilData], Iterable[str]],
-        data: Optional[OilData] = None
+        data: AbstractOilData
     ) -> None:
         self._alg = alg
-
-        if data is None:
-            target = OilDataRecord(
-                heavy_oil = 12500,
-                light_oil = 12500,
-                petroleum_gas = 12500,
-                lubricant = 12500,
-                solid_fuel = 1200
-            )
-            self.data = OilData(target)
-        else:
-            self.data = data
+        self.data = OilData(target=data)
 
     def tick(self) -> bool:
         # Simulates 1 second of runtime
@@ -41,16 +32,23 @@ class Simulator:
 
         return True
 
-def hardcoded_alg(data: AbstractOilData) -> set[str]:
-    out: set[str] = set()
+def __crack_for_solid_fuel(data: AbstractOilData) -> list[str]:
+    out: list[str] = []
 
     if data.solid_fuel < data.target.solid_fuel:
         if data.petroleum_gas >= data.target.petroleum_gas:
-            out.add('SOLID_FUEL_FROM_PETROLEUM_GAS')
+            out.append('SOLID_FUEL_FROM_PETROLEUM_GAS')
         elif data.light_oil >= data.target.light_oil:
-            out.add('SOLID_FUEL_FROM_LIGHT_OIL')
+            out.append('SOLID_FUEL_FROM_LIGHT_OIL')
         elif data.heavy_oil >= data.target.heavy_oil:
-            out.add('SOLID_FUEL_FROM_HEAVY_OIL')
+            out.append('SOLID_FUEL_FROM_HEAVY_OIL')
+
+    return out
+
+def hardcoded_alg(data: AbstractOilData) -> set[str]:
+    out: set[str] = set()
+
+    out.update(__crack_for_solid_fuel(data))
 
     if data.heavy_oil < data.target.heavy_oil:
         out.add('ADVANCED_OIL_PROCESSING')
@@ -139,13 +137,7 @@ def computed_alg(data: AbstractOilData) -> list[str]:
     if data.lubricant < 10 * round(data.target.lubricant / 10):
         out.append('LUBRICANT')
 
-    if data.solid_fuel < data.target.solid_fuel:
-        if data.petroleum_gas >= data.target.petroleum_gas:
-            out.append('SOLID_FUEL_FROM_PETROLEUM_GAS')
-        elif data.light_oil >= data.target.light_oil:
-            out.append('SOLID_FUEL_FROM_LIGHT_OIL')
-        elif data.heavy_oil >= data.target.heavy_oil:
-            out.append('SOLID_FUEL_FROM_HEAVY_OIL')
+    out.extend(__crack_for_solid_fuel(data))
 
     # Trying to crack fluids to reduce error
     if not out:
