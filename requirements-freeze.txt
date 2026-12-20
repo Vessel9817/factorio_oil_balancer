@@ -1,6 +1,6 @@
 ast_serialize==0.13.1
 librt==0.17.0
-mypy==2.4.1
+mypy==2.5.0
 mypy_extensions==1.2.0
 numpy==2.5.5
 pathspec==1.1.1
