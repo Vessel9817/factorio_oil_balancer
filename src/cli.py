@@ -78,7 +78,6 @@ def get_algorithm() -> Callable[[data.AbstractOilData], Iterable[str]]:
         print(f"Algorithm {alg_index} doesn't exist")
         alg_index = get_int(alg_msg)
 
-    # Running simulation
     return ALGORITHMS[alg_index].function
 
 def get_max_ticks() -> int | float:
@@ -289,17 +288,17 @@ def get_args() -> Optional[ProgramArgs]:
     parser = _create_arg_parser()
     args = parser.parse_args()
 
-    # Displays help and exits
+    # Displaying help and exits
     if args.help:
         parser.print_help()
 
         return None
 
-    # Enables interactivity when no args specified (Not designed for REPLs)
+    # Enabling interactivity when no args specified (Not designed for REPLs)
     if len(sys.argv) <= 1:
         args.interactive = True
 
-    # Performs non-interactive validation
+    # Performing non-interactive validation
     if not validate_non_interactive_args(args):
         return None
 
@@ -321,7 +320,7 @@ def get_args() -> Optional[ProgramArgs]:
     if initial_states is None:
         return None
 
-    # 
+    # Running algorithm
     alg = get_algorithm() if args.algorithm is None else ALGORITHMS[args.algorithm].function
     out_format: OutputFormat = 'json' if args.json else None
 
